@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.7
+
+- Pairs with PowerIO 0.12.7; see the PowerIO changelog: https://github.com/eigenergy/powerio/blob/v0.12.7/CHANGELOG.md
+
 ## 0.12.6
 
 - Pairs with PowerIO 0.12.6; see the PowerIO changelog: https://github.com/eigenergy/powerio/blob/v0.12.6/CHANGELOG.md
