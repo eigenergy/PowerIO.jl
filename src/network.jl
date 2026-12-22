@@ -247,14 +247,19 @@ end
 """
     Branch
 
-One balanced branch or two winding transformer between `from_bus_id` and
-`to_bus_id`. Impedances and charging are per unit on the system base;
+One balanced branch or two-winding transformer between `from_bus_id` and
+`to_bus_id`. Impedances and charging are per unit on the system base.
 `total_charging_susceptance_pu` is the whole line charging and the four
-terminal terms give its split; `tap_ratio` is the source value (0 means 1) and
-`effective_tap_ratio` the value in effect; `phase_shift_degrees`, the angle
-limits, ratings A, B, C in MVA, further named `ratings`, optional
-`current_ratings` (A, B, C in amperes), the transformer `control`, and the
-geographic `route`.
+terminal terms give its split. A source `tap_ratio` of 0 gives an
+`effective_tap_ratio` of 1. Phase shifts and angle limits are in degrees.
+The branch carries thermal ratings A, B and C in MVA, further named
+`ratings`, the transformer `control` and the geographic `route`.
+
+The optional `current_ratings` tuple keeps ratings A, B and C in source
+units. IIDM uses amperes. PowerModels uses per unit when `per_unit=true`
+and equivalent MVA at nominal voltage otherwise. On a 100 MVA base a
+PowerModels value of 50 in mixed units corresponds to 0.5 per unit.
+Keep the source basis with these numbers when passing them to a solver.
 """
 struct Branch
     component_id::Union{String,Nothing}
@@ -366,7 +371,8 @@ end
 """
     Storage
 
-One balanced storage element at `bus_id`.
+One balanced storage element at `bus_id`. The optional `current_rating`
+keeps the source units described for [`Branch`](@ref).
 """
 struct Storage
     component_id::Union{String,Nothing}
@@ -395,6 +401,8 @@ end
     Switch
 
 One balanced transmission switch between `from_bus_id` and `to_bus_id`.
+The optional `current_rating_a` keeps the source units described for
+[`Branch`](@ref). Check the source basis before interpreting it as amperes.
 """
 struct Switch
     component_id::Union{String,Nothing}

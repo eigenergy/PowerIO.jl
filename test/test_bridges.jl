@@ -22,6 +22,30 @@ end
         m = parse(fixture("case14.m"))
         net = m.value
 
+        @testset "PowerModels current ratings keep the input basis" begin
+            for (per_unit, scale) in ((false, 1.0), (true, 0.01))
+                data = (name="ratings", baseMVA=100.0, per_unit=per_unit,
+                    bus=Dict("1" => (index=1, bus_i=1, bus_type=3, base_kv=100.0),
+                             "2" => (index=2, bus_i=2, bus_type=1, base_kv=100.0)),
+                    branch=Dict("1" => (index=1, f_bus=1, t_bus=2, br_r=0.01, br_x=0.1,
+                        rate_a=15 * scale, c_rating_a=50 * scale, c_rating_b=60 * scale, c_rating_c=70 * scale)),
+                    switch=Dict("1" => (index=1, f_bus=1, t_bus=2, current_rating=40 * scale)),
+                    storage=Dict("1" => (index=1, storage_bus=2, current_rating=20 * scale)),
+                    gen=Dict(), shunt=Dict(), load=Dict(), dcline=Dict())
+                parsed = from_powermodels(data)
+                @test to_powermodels(parsed)["per_unit"] == per_unit
+                restored = deserialize(Vector{UInt8}(serialize(parsed).text))
+                for value in (parsed.value, restored.value)
+                    branch = only(value.branches)
+                    @test branch.rate_a_mva ≈ 15
+                    @test collect(branch.current_ratings) ≈ [50, 60, 70] .* scale
+                    @test only(value.switches).current_rating_a ≈ 40 * scale
+                    @test only(value.storage).current_rating ≈ 20 * scale
+                    @test only(to_dense(value).switch.current_rating) ≈ 40 * scale
+                end
+            end
+        end
+
         @testset "PowerModels" begin
             data = to_powermodels(m)
             @test data isa Dict{String,Any}

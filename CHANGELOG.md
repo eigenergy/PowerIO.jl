@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Document the source units of branch, switch and storage current ratings.
+  A PowerModels input can state per-unit or mixed values. Check the
+  `per_unit` flag when using `to_powermodels`.
+
 - Julia 1.12 can compile the typed parser with `--trim=safe`. A file named
   `{}` in the working directory no longer changes the details of a diagnostic.
 

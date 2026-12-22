@@ -21,7 +21,8 @@ The balanced tables as dense arrays. Fields:
 - `reference_bus`: the 1-based row of the single `"REF"` bus, or `nothing`
   when there is none or several.
 - `switch`: `from`, `to`, `closed::Vector{Bool}`, `thermal_rating`,
-  `current_rating`, `pf`, `qf`, `pt`, `qt` (absent optionals are 0.0).
+  `current_rating` in source units, `pf`, `qf`, `pt`, `qt` (absent optionals are
+  0.0). See [`Switch`](@ref) for the current basis.
 """
 function to_dense(net::BalancedNetwork)
     buses = collect(net.buses)
