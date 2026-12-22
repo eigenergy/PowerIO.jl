@@ -1,7 +1,7 @@
 # PowerIO.jl
 
 [![CI](https://github.com/eigenergy/PowerIO.jl/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/eigenergy/PowerIO.jl/actions/workflows/CI.yml)
-[![Stable docs](https://img.shields.io/badge/docs-stable-blue.svg)](https://eigenergy.github.io/PowerIO.jl/stable/)
+[![Stable docs](https://img.shields.io/badge/docs-stable-blue.svg)](https://docs.platform.juliahub.com/General/PowerIO/stable/)
 [![Dev docs](https://img.shields.io/badge/docs-dev-blue.svg)](https://eigenergy.github.io/PowerIO.jl/dev/)
 [![Version](https://juliahub.com/docs/General/PowerIO/stable/version.svg)](https://juliahub.com/ui/Packages/General/PowerIO)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -35,7 +35,9 @@ Y = calc_admittance_matrix(net)      # BusMappedMatrix{ComplexF64}
 Save [case9.m](https://github.com/eigenergy/powerio/blob/main/tests/data/case9.m)
 in your working directory to run the example, or use the path to your own case.
 
-[Read the documentation](https://eigenergy.github.io/PowerIO.jl).
+Use the [stable manual](https://docs.platform.juliahub.com/General/PowerIO/stable/)
+for the registered package and the [development manual](https://eigenergy.github.io/PowerIO.jl/dev/)
+for a checkout of `main`.
 
 ## Install
 
@@ -68,8 +70,10 @@ dialects. Multiconductor (distribution) sources parse into a
 several snapshots give a `TimeSeries`, GridFM datasets a `ScenarioSet`, and GO
 Challenge 3 and OPFData files give calculation instances and solutions.
 
-The [format guide](https://eigenergy.github.io/powerio/guide/format-fidelity.html)
-lists the format tokens, read and write coverage, and conversion limits.
+The [format catalog](https://eigenergy.github.io/powerio/guide/format-catalog.html)
+lists tokens, versions and reader and writer support. Check the
+[conversion limits](https://eigenergy.github.io/powerio/guide/format-fidelity.html)
+before choosing an output format.
 PWB, IEEE CDF, and OPFData are read only. A PowerWorld PWD display produces a
 geographic layer. For a format with a writer, `emit` can return retained
 source bytes when the module is unchanged; `result.fidelity` identifies
