@@ -4,6 +4,17 @@ _version_numbers_c(release::VersionNumber) =
     "PioVersionView pio_version_numbers(void) { PioVersionView v = " *
     "{$(release.major), $(release.minor), $(release.patch)}; return v; }\n"
 
+@testset "diagnostic details are in-memory JSON" begin
+    @test PowerIO._diagnostic_details("") === nothing
+    @test PowerIO._diagnostic_details("""{"count":2}""") == Dict("count" => 2)
+    mktempdir() do dir
+        cd(dir) do
+            write("{}", """{"wrong_source":true}""")
+            @test PowerIO._diagnostic_details("{}") === nothing
+        end
+    end
+end
+
 @testset "handle operations" begin
     if !LIBRARY_AVAILABLE
         @test_skip "libpowerio_capi unavailable"

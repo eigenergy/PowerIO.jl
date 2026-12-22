@@ -42,6 +42,14 @@ function Base.show(io::IO, d::Diagnostic)
     print(io, "Diagnostic(", d.severity, " ", d.code, ": ", d.message, ")")
 end
 
+# The C ABI returns JSON data. Passing bytes keeps JSON3 from treating a
+# short document as a file name and keeps the path reader out of trimmed apps.
+function _diagnostic_details(text::AbstractString)
+    isempty(text) && return nothing
+    details = JSON3.read(codeunits(text), Dict{String,Any})
+    return isempty(details) ? nothing : details
+end
+
 # Decode every record of a `PioDiagnostics *` and release the list. A NULL
 # pointer is an empty list.
 function _diagnostics(lib::AbstractString, ptr::Ptr)
@@ -85,9 +93,7 @@ function _decode_diagnostics(lib::AbstractString, p::Ptr{Cvoid})
         details_ptr = _checked(lib) do err
             @capi lib :pio_diagnostic_details_json(p, i, err)
         end
-        details_text = _take_string(lib, details_ptr)
-        details = isempty(details_text) ? nothing : JSON3.read(details_text, Dict{String,Any})
-        details = details isa Dict && !isempty(details) ? details : nothing
+        details = _diagnostic_details(_take_string(lib, details_ptr))
         out[k] = Diagnostic(code, severity, message, id, target, action, spans, related, details)
     end
     return out

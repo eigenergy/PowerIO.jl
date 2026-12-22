@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Julia 1.12 can compile the typed parser with `--trim=safe`. A file named
+  `{}` in the working directory no longer changes the details of a diagnostic.
+
 ## 0.12.7
 
 - Pairs with PowerIO 0.12.7; see the PowerIO changelog: https://github.com/eigenergy/powerio/blob/v0.12.7/CHANGELOG.md
