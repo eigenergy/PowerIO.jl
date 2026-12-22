@@ -245,20 +245,24 @@ function _library_release(lib::AbstractString)
     return VersionNumber(v.major, v.minor, v.patch)
 end
 
+# The ABI reports only three numbers. Formatting those directly also keeps
+# Julia 1.12's dynamic prerelease/build formatting out of trimmed callers.
+_release_text(v::VersionNumber) = string(v.major, '.', v.minor, '.', v.patch)
+
 # Throw unless a library at release `got` works with a binding generated from
 # the header of release `want`: the same release series, at `want` or newer.
 function _check_release(lib::AbstractString, got::VersionNumber,
                         want::VersionNumber=_HEADER_RELEASE)
     series = _series_name(want)
     _release_series(got) == _release_series(want) || error(
-        "PowerIO: the C library at \"$lib\" is PowerIO $got, from another release " *
-        "series than this PowerIO.jl, which needs PowerIO $series at $want or newer. " *
+        "PowerIO: the C library at \"$lib\" is PowerIO $(_release_text(got)), from another release " *
+        "series than this PowerIO.jl, which needs PowerIO $series at $(_release_text(want)) or newer. " *
         "Build powerio-capi from a PowerIO $series release, or use the PowerIO.jl " *
         "release that matches the library.")
     got >= want || error(
-        "PowerIO: the C library at \"$lib\" is PowerIO $got, older than PowerIO " *
-        "$want, the release this PowerIO.jl was generated against. Rebuild " *
-        "powerio-capi from PowerIO $want or a newer $series release.")
+        "PowerIO: the C library at \"$lib\" is PowerIO $(_release_text(got)), older than PowerIO " *
+        "$(_release_text(want)), the release this PowerIO.jl was generated against. Rebuild " *
+        "powerio-capi from PowerIO $(_release_text(want)) or a newer $series release.")
     return nothing
 end
 
@@ -312,7 +316,7 @@ function _ensure_compatible(lib::AbstractString=_lib(); cache::Bool=true)
                   (isempty(reported) ? "" : ", $reported,") *
                   " has no pio_version_numbers, so it predates PowerIO 0.12. This " *
                   "PowerIO.jl needs PowerIO $(_series_name(_HEADER_RELEASE)) at " *
-                  "$_HEADER_RELEASE or newer. Rebuild powerio-capi from a matching " *
+                  "$(_release_text(_HEADER_RELEASE)) or newer. Rebuild powerio-capi from a matching " *
                   "release, or use the PowerIO.jl release that matches the library.")
         end
         _check_release(lib, _library_release(lib))
