@@ -13,6 +13,42 @@
 end
 
 
+# Use finite star impedances. The original fixture has z12 + z23 = z31.
+function finite_three_winding_module(stat)
+    source = read(fixture("psse", "case3_3w_v33.raw"), String)
+    text = replace(source,
+                   "3.00000E-1, 100.00" => "2.50000E-1, 100.00",
+                   "0.00000E0,0.00000E0,2,'T3W         ',1," =>
+                   "1.00000E-3,-2.00000E-3,2,'T3W         ',$stat,",
+                   "1.000000,230.000," => "1.100000,230.000,")
+    return parse(IOBuffer(text); format="psse", name="finite.raw")
+end
+finite_three_winding(stat) = finite_three_winding_module(stat).value
+
+# Direct star equivalent of this fixture on its 100 MVA base.
+function expected_three_winding(stat; taps=true, shifts=true, resistance=true, shunts=true)
+    n = stat == 0 ? 3 : 4
+    Y = zeros(ComplexF64, n, n)
+    shunts && (Y[3, 3] += 0.12im)
+    stat == 0 && return Y
+    # STAT 2, 3 and 4 disconnect windings 2, 3 and 1 respectively.
+    open = (0, 2, 3, 1)[stat]
+    for k in 1:3
+        k == open && continue
+        z = complex(resistance ? (0.01, 0.0, 0.02)[k] : 0.0, (0.075, 0.025, 0.175)[k])
+        tap = taps ? (1.1, 1.025, 0.95)[k] : 1.0
+        a = tap * (shifts && k == 3 ? cispi(1 / 6) : 1.0)
+        Y[k, k] += inv(z * tap^2)
+        Y[4, 4] += inv(z)
+        Y[k, 4] -= inv(z * conj(a))
+        Y[4, k] -= inv(z * a)
+        if shunts && k == 1
+            Y[1, 1] += (0.001 - 0.002im) * (1.1 / tap)^2
+        end
+    end
+    return Y
+end
+
 function coo_from_fixture(path)
     doc = JSON3.read(read(path, String))
     bus_ids = Int.(doc.axes.matrix_bus.bus_id)
@@ -88,8 +124,8 @@ end
             @test size(calc_incidence_matrix(net)) == (length(axes.branch_ids), length(axes.idx_to_bus))
             @test calc_dc_index_map(m) == axes
 
-            # An out of service branch has no row; the map says which rows remain.
-            raw = parse(fixture("psse", "case3_3w_v33.raw")).value
+            # An out of service winding has no row; the map says which rows remain.
+            raw = finite_three_winding(2)
             raw_axes = calc_dc_index_map(raw)
             @test length(raw_axes.branch_ids) == size(calc_incidence_matrix(raw), 1)
             @test all(1 .<= raw_axes.idx_to_branch)
@@ -263,11 +299,65 @@ end
             end
         end
 
+        @testset "three-winding star buses and partial outages" begin
+            for stat in 0:4
+                raw = finite_three_winding(stat)
+                axes = calc_dc_index_map(raw)
+                Y = calc_admittance_matrix(raw)
+                @test Y.idx_to_bus == axes.idx_to_bus == collect(1:(stat == 0 ? 3 : 4))
+                @test Y.bus_to_idx == Dict(id => id for id in Y.idx_to_bus)
+                @test Y.matrix ≈ expected_three_winding(stat) rtol=1e-12
+                for taps in (false, true), shifts in (false, true)
+                    A = calc_admittance_matrix(raw; include_taps=taps, include_shifts=shifts)
+                    @test A.matrix ≈ expected_three_winding(stat; taps, shifts) rtol=1e-12
+                end
+                for scheme in (:bx, :xb)
+                    Bp = calc_bprime_matrix(raw; scheme)
+                    Bpp = calc_bdoubleprime_matrix(raw; scheme)
+                    @test Bp.idx_to_bus == Bpp.idx_to_bus == axes.idx_to_bus
+                    @test Bp.matrix ≈ -imag(expected_three_winding(stat; taps=false,
+                        resistance=scheme == :bx, shunts=false)) rtol=1e-12
+                    @test Bpp.matrix ≈ -imag(expected_three_winding(stat; shifts=false,
+                        resistance=scheme == :xb)) rtol=1e-12
+                end
+                @test length(raw.buses) == 3
+                @test isempty(raw.branches) && isempty(calc_branch_admittances(raw))
+                @test length(raw.transformers_3w) == 1
+            end
+            doc = JSON3.read(serialize(finite_three_winding_module(1)).text, Dict{String,Any})
+            transformer = only(doc["value"]["data"]["transformers_3w"])
+            transformer["magnetizing_connection"] = "star_point"
+            at_star = deserialize(IOBuffer(JSON3.write(doc)))
+            expected = expected_three_winding(1)
+            expected[1, 1] -= 0.001 - 0.002im
+            expected[4, 4] += 0.001 - 0.002im
+            @test calc_admittance_matrix(at_star).matrix ≈ expected rtol=1e-12
+
+            # Equal pairwise sums give winding 2 an exact zero impedance.
+            for (pair, x) in zip(transformer["z"], (0.125, 0.125, 0.25))
+                pair["r"] = 0.0
+                pair["x"] = x
+            end
+            zero_leg = deserialize(IOBuffer(JSON3.write(doc)))
+            failure = try
+                calc_admittance_matrix(zero_leg)
+                nothing
+            catch e
+                e
+            end
+            @test failure isa PowerIOError
+            @test failure.code == "BUILD.OPERATOR.ZERO_IMPEDANCE"
+            skipped = calc_admittance_matrix(zero_leg; skip_zero_impedance=true)
+            @test iszero(skipped.matrix[2, :])
+            @test !iszero(skipped.matrix[3, 4])
+
+            expanded = PowerIO._ac_analysis_network(finite_three_winding(2))
+            GC.gc()
+            @test [leg.in_service for leg in expanded.branches] == [true, false, true]
+            @test length(expanded.buses) == 4
+        end
+
         @testset "taps and shifts" begin
-            raw = parse(fixture("psse", "case3_3w_v33.raw")).value
-            # No two winding branches: the admittance matrix is the shunts alone.
-            Y = calc_admittance_matrix(raw)
-            @test size(Y) == (3, 3)
             net14 = parse(fixture("case14.m")).value
             with = calc_admittance_matrix(net14)
             without = calc_admittance_matrix(net14; include_taps=false)
