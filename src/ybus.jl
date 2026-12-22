@@ -76,8 +76,26 @@ function _branch_primitive(k, br; zero_resistance::Bool, zero_charging::Bool, un
     return (y_ff, y_ft, y_tf, y_tt)
 end
 
+# Use the same star ids, individual winding states and magnetizing placement
+# as the Rust index. The typed source tables deliberately keep native units.
+function _ac_analysis_network(net::BalancedNetwork)
+    isempty(net.transformers_3w) && return net
+    return _with_network(net) do lib, p
+        if Libdl.dlsym(_library_handle(lib), :pio_balanced_network_expand_transformers_3w;
+                       throw_error=false) === nothing
+            any(t -> t.in_service, net.transformers_3w) || return net
+            throw(ArgumentError("PowerIO: AC matrices with live three-winding transformers require libpowerio_capi 0.12.8 or newer"))
+        end
+        ptr = _checked(lib) do err
+            @capi lib :pio_balanced_network_expand_transformers_3w(p, err)
+        end
+        _network_from(BalancedNetwork, ptr, lib)
+    end
+end
+
 function _ybus(net::BalancedNetwork; zero_resistance::Bool, zero_charging::Bool, unity_taps::Bool,
                zero_shifts::Bool, skip_bus_shunts::Bool, skip_zero_impedance::Bool)
+    net = _ac_analysis_network(net)
     buses = collect(net.buses)
     n = length(buses)
     idx_to_bus = [b.id for b in buses]
@@ -134,7 +152,10 @@ _scheme_zero_resistance(scheme::Symbol, matrix::Symbol) =
 
 The complex bus admittance matrix `Y = G + jB` in per unit on the system base,
 following MATPOWER's `makeYbus`: series admittances, terminal charging,
-transformer taps and phase shifts, and in-service bus shunts. A zero impedance
+transformer taps and phase shifts, and in-service bus shunts. Each live
+three-winding transformer adds a star bus after the source buses, as in
+[`calc_dc_index_map`](@ref). Only energized windings contribute. The same bus
+axis applies to both fast decoupled matrices. A zero impedance
 branch is a `PowerIOError` with code `BUILD.OPERATOR.ZERO_IMPEDANCE`, the
 code the DC calculations report, unless `skip_zero_impedance=true` drops it.
 Returns a [`BusMappedMatrix`](@ref). The argument is a `BalancedNetwork`, a

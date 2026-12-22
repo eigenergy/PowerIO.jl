@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- AC admittance and fast decoupled matrices now include three-winding transformers
+  on the same star bus axis as DC calculations. A live unit requires the PowerIO
+  0.12.8 library or newer.
+
 ## 0.12.7
 
 - Pairs with PowerIO 0.12.7; see the PowerIO changelog: https://github.com/eigenergy/powerio/blob/v0.12.7/CHANGELOG.md

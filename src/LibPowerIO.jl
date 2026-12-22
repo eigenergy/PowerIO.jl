@@ -4576,6 +4576,14 @@ function pio_balanced_network_area_count(network, fptr)
     @ccall ($fptr)(network::Ptr{PioBalancedNetwork})::Csize_t
 end
 
+function pio_balanced_network_expand_transformers_3w(network, error)
+    @ccall libpowerio_capi.pio_balanced_network_expand_transformers_3w(network::Ptr{PioBalancedNetwork}, error::Ptr{Ptr{PioError}})::Ptr{PioBalancedNetwork}
+end
+
+function pio_balanced_network_expand_transformers_3w(network, error, fptr)
+    @ccall ($fptr)(network::Ptr{PioBalancedNetwork}, error::Ptr{Ptr{PioError}})::Ptr{PioBalancedNetwork}
+end
+
 function pio_balanced_network_bus_at(network, index, output, error)
     @ccall libpowerio_capi.pio_balanced_network_bus_at(network::Ptr{PioBalancedNetwork}, index::Csize_t, output::Ptr{PioBalancedBusView}, error::Ptr{Ptr{PioError}})::Bool
 end
@@ -6396,7 +6404,7 @@ const PIO_VERSION_MAJOR = 0
 
 const PIO_VERSION_MINOR = 12
 
-const PIO_VERSION_PATCH = 0
+const PIO_VERSION_PATCH = 7
 
 # exports
 const PREFIXES = ["pio_", "Pio", "PIO_"]
