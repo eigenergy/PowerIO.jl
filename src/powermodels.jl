@@ -10,11 +10,14 @@ _json_plain(x::JSON3.Object) = Dict{String,Any}(String(k) => _json_plain(getprop
     to_powermodels(m::PioModule{BalancedNetwork}) -> Dict{String,Any}
     to_powermodels(net::BalancedNetwork) -> Dict{String,Any}
 
-The network as a PowerModels network data dictionary, written by the PowerIO
-PowerModels JSON writer: per unit powers, radian angles, string keyed
-component tables. A bare `BalancedNetwork` works when it came straight from a
-module; a network reached through a collection or an instance has no module of
-its own, so pass the module instead.
+Return a PowerModels dictionary with string keys. Check `data["per_unit"]`
+before using the power, angle and current fields. A fresh write uses per unit
+and radians. An unchanged PowerModels source can replay its original mixed
+units. See [`Branch`](@ref) for the current basis.
+
+Pass a bare `BalancedNetwork` only when it came straight from a module.
+A network reached through a collection or an instance has no module of its
+own, so pass the module instead.
 """
 to_powermodels(m::PioModule{BalancedNetwork}) = _json_plain(JSON3.read(emit(m, "powermodels-json").text))
 
