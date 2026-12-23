@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.12.8
 
 - Document the source units of branch, switch and storage current ratings.
   A PowerModels input can state per-unit or mixed values. Check the
