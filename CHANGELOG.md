@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.9
+
+- Pairs with PowerIO 0.12.9; see the PowerIO changelog: https://github.com/eigenergy/powerio/blob/v0.12.9/CHANGELOG.md
+
 ## 0.12.8
 
 - Document the source units of branch, switch and storage current ratings.
